@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+{% block title %}Claim Management — CampusFind{% endblock %}
+
+{% block content %}
+<div class="container py-4 py-lg-5">
+  <div class="mb-4">
+    <h1 class="h3 fw-bold mb-1" style="color: var(--cf-navy);">Ownership Claim Management</h1>
+    <p class="small text-muted mb-0">Submit proof of ownership for found campus items and track verification status. Claims require administrator approval.</p>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-5">
+      <div class="cf-card p-4">
+        <h2 class="h5 fw-bold mb-3" style="color: var(--cf-navy);">Submit New Ownership Claim</h2>
+        {% if claimable_items %}
+          <form method="post" action="{{ url_for('claims') }}" class="needs-validation" novalidate>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+
+            <div class="mb-3">
+              <label for="item_id" class="form-label small fw-semibold">Select Found Item <span class="text-danger">*</span></label>
+              <select class="form-select" id="item_id" name="item_id" required>
+                <option value="">Choose a found item...</option>
+                {% for fitem in claimable_items %}
+                  <option value="{{ fitem.id }}" {% if selected_item_id == fitem.id %}selected{% endif %}>
+                    #{{ fitem.id }} — {{ fitem.title }} ({{ fitem.location }})
+                  </option>
+                {% endfor %}
+              </select>
+              <div class="invalid-feedback">Please select the found item you are claiming.</div>
+            </div>
+
+            {% if my_lost_items %}
+              <div class="mb-3">
+                <label for="lost_item_id" class="form-label small fw-semibold">Link Your Lost Report (Optional)</label>
+                <select class="form-select" id="lost_item_id" name="lost_item_id">
+                  <option value="">Not linked to a lost report</option>
+                  {% for litem in my_lost_items %}
+                    <option value="{{ litem.id }}">#{{ litem.id }} — {{ litem.title }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+            {% endif %}
+
+            <div class="mb-3">
+              <label for="proof_description" class="form-label small fw-semibold">Proof of Ownership <span class="text-danger">*</span></label>
+              <textarea
+                class="form-control"
+                id="proof_description"
+                name="proof_description"
+                rows="3"
+                placeholder="Explain where/when you lost the item, internal contents, or receipt details..."
+                required
+                minlength="15"
+              ></textarea>
+              <div class="invalid-feedback">Please provide at least 15 characters of proof.</div>
+            </div>
+
+            <div class="mb-3">
+              <label for="identifying_marks" class="form-label small fw-semibold">Unique Identifying Marks <span class="text-danger">*</span></label>
+              <input
+                type="text"
+                class="form-control"
+                id="identifying_marks"
+                name="identifying_marks"
+                placeholder="e.g. Initials, serial number digits, sticker placement"
+                required
+                minlength="5"
+              />
+              <div class="invalid-feedback">Please provide unique identifying details.</div>
+            </div>
+
+            <div class="mb-3">
+              <label for="contact_phone" class="form-label small fw-semibold">Contact Phone (Optional)</label>
+              <input type="tel" class="form-control" id="contact_phone" name="contact_phone" placeholder="555-0148" />
+            </div>
+
+            <button type="submit" class="btn btn-navy w-100 py-2">
+              <i class="bi bi-clipboard-check me-2"></i>Submit Claim for Admin Review
+            </button>
+          </form>
+        {% else %}
+          <p class="small text-muted mb-0">No open found items from other reporters are available to claim right now.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="col-lg-7">
+      <div class="cf-card p-4 mb-4">
+        <h2 class="h5 fw-bold mb-3" style="color: var(--cf-navy);">My Submitted Claims</h2>
+        {% if my_claims %}
+          <div class="d-flex flex-column gap-3">
+            {% for claim in my_claims %}
+              <div class="p-3 rounded border" style="border-color: var(--cf-border) !important;">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                  <div>
+                    <a href="{{ url_for('item_detail', item_id=claim.item_id) }}" class="fw-bold text-decoration-none text-dark">{{ claim.item_title }}</a>
+                    <div class="small text-muted cf-mono">Claim #{{ claim.id }} · Submitted {{ claim.created_at[:10] }}</div>
+                  </div>
+                  <span class="cf-status cf-status-{{ claim.status }}">{{ claim.status|title }}</span>
+                </div>
+                <div class="small text-muted mb-1"><strong>Proof:</strong> {{ claim.proof_description }}</div>
+                <div class="small text-muted mb-1"><strong>Identifying Marks:</strong> {{ claim.identifying_marks }}</div>
+                {% if claim.status == 'approved' and claim.item_custody %}
+                  <div class="mt-2 p-2 rounded small" style="background-color: var(--cf-success-bg); color: var(--cf-success);">
+                    <strong>Pickup Location:</strong> {{ claim.item_custody }}
+                  </div>
+                {% endif %}
+                {% if claim.admin_notes %}
+                  <div class="mt-2 p-2 rounded small bg-light border">
+                    <strong>Admin Note:</strong> {{ claim.admin_notes }}
+                  </div>
+                {% endif %}
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="small text-muted mb-0">You have not submitted any ownership claims yet.</p>
+        {% endif %}
+      </div>
+
+      {% if incoming_claims %}
+        <div class="cf-card p-4">
+          <h2 class="h5 fw-bold mb-2" style="color: var(--cf-navy);">Claims on Items I Found</h2>
+          <p class="small text-muted mb-3">Campus administrators verify claimant proof before authorizing item release.</p>
+          <div class="table-responsive">
+            <table class="table cf-table mb-0">
+              <thead>
+                <tr>
+                  <th>Item</th>
+                  <th>Claimant</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for inc in incoming_claims %}
+                  <tr>
+                    <td class="small fw-semibold">{{ inc.item_title }}</td>
+                    <td class="small">{{ inc.claimant_name }} ({{ inc.claimant_department }})</td>
+                    <td><span class="cf-status cf-status-{{ inc.status }}">{{ inc.status|title }}</span></td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

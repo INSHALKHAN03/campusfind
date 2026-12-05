@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% block title %}Student Dashboard — CampusFind{% endblock %}
+
+{% block content %}
+<div class="container py-4 py-lg-5">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+      <h1 class="h3 fw-bold mb-1" style="color: var(--cf-navy);">Welcome back, {{ current_user.full_name }}</h1>
+      <p class="small text-muted mb-0">
+        <span class="cf-mono">{{ current_user.student_id }}</span> · {{ current_user.department }} · {{ current_user.email }}
+      </p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <a href="{{ url_for('report_lost') }}" class="btn btn-outline-danger">
+        <i class="bi bi-exclamation-circle me-1"></i>Report Lost Item
+      </a>
+      <a href="{{ url_for('report_found') }}" class="btn btn-navy">
+        <i class="bi bi-box-seam me-1"></i>Report Found Item
+      </a>
+    </div>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+      <div class="cf-card p-3 h-100">
+        <div class="small text-muted fw-medium">My Lost Reports</div>
+        <div class="fs-3 fw-bold cf-mono mt-1" style="color: var(--cf-danger);">{{ stats.lost_count }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-lg-3">
+      <div class="cf-card p-3 h-100">
+        <div class="small text-muted fw-medium">My Found Reports</div>
+        <div class="fs-3 fw-bold cf-mono mt-1" style="color: var(--cf-success);">{{ stats.found_count }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-lg-3">
+      <div class="cf-card p-3 h-100">
+        <div class="small text-muted fw-medium">Pending Claims</div>
+        <div class="fs-3 fw-bold cf-mono mt-1" style="color: var(--cf-warning);">{{ stats.active_claims }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-lg-3">
+      <div class="cf-card p-3 h-100">
+        <div class="small text-muted fw-medium">AI Matches (50%+)</div>
+        <div class="fs-3 fw-bold cf-mono mt-1" style="color: var(--cf-accent);">{{ stats.ai_suggestions }}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-7">
+      <div class="cf-card p-4 h-100">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h2 class="h5 fw-bold mb-0" style="color: var(--cf-navy);">Recent Reports</h2>
+          <a href="{{ url_for('my_reports') }}" class="btn btn-sm btn-outline-secondary">Manage All</a>
+        </div>
+
+        {% if my_items %}
+          <div class="table-responsive">
+            <table class="table cf-table mb-0">
+              <thead>
+                <tr>
+                  <th>Item</th>
+                  <th>Type</th>
+                  <th>Location</th>
+                  <th>Status</th>
+                  <th class="text-end">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for item in my_items %}
+                  <tr>
+                    <td>
+                      <a href="{{ url_for('item_detail', item_id=item.id) }}" class="fw-semibold text-decoration-none text-dark">{{ item.title }}</a>
+                      <div class="small text-muted">{{ item.category }} · {{ item.event_date }}</div>
+                    </td>
+                    <td><span class="cf-status cf-status-{{ item.report_type }}">{{ item.report_type|title }}</span></td>
+                    <td class="small">{{ item.location }}</td>
+                    <td><span class="cf-status cf-status-{{ item.status }}">{{ item.status|title }}</span></td>
+                    <td class="text-end">
+                      <a href="{{ url_for('item_detail', item_id=item.id) }}" class="btn btn-sm btn-outline-primary">Open</a>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <div class="text-center py-4">
+            <p class="small text-muted mb-3">You have not submitted any lost or found reports yet.</p>
+            <a href="{{ url_for('report_lost') }}" class="btn btn-sm btn-navy">Submit First Report</a>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="col-lg-5">
+      <div class="cf-card p-4 mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h2 class="h5 fw-bold mb-0" style="color: var(--cf-navy);">AI Match Suggestions</h2>
+          <a href="{{ url_for('my_reports') }}" class="small text-decoration-none">Run Scanner</a>
+        </div>
+        {% if ai_suggestions %}
+          <div class="d-flex flex-column gap-3">
+            {% for match in ai_suggestions %}
+              <div class="p-3 rounded border" style="border-color: var(--cf-border) !important; background-color: #F8FAFC;">
+                <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                  <div class="small fw-bold text-dark">{{ match.found_title }}</div>
+                  <span class="cf-mono small fw-bold {% if match.match_score >= 75 %}text-success{% else %}text-primary{% endif %}">{{ match.match_score }}%</span>
+                </div>
+                <div class="small text-muted mb-2">Matched to: {{ match.lost_title }}</div>
+                <p class="small mb-2">{{ match.explanation }}</p>
+                <a href="{{ url_for('item_detail', item_id=match.found_item_id) }}" class="btn btn-sm btn-outline-primary">Inspect Found Item</a>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="small text-muted mb-0">Open your <a href="{{ url_for('my_reports') }}">My Reports</a> page and click <strong>Find AI Matches</strong> on any item to scan the campus catalog with Google Gemini.</p>
+        {% endif %}
+      </div>
+
+      <div class="cf-card p-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h2 class="h5 fw-bold mb-0" style="color: var(--cf-navy);">Recent Claims</h2>
+          <a href="{{ url_for('claims') }}" class="btn btn-sm btn-outline-secondary">All Claims</a>
+        </div>
+        {% if my_claims %}
+          <div class="d-flex flex-column gap-2">
+            {% for claim in my_claims %}
+              <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+                <div>
+                  <div class="small fw-semibold">{{ claim.item_title }}</div>
+                  <div class="small text-muted cf-mono">Claim #{{ claim.id }} · {{ claim.created_at[:10] }}</div>
+                </div>
+                <span class="cf-status cf-status-{{ claim.status }}">{{ claim.status|title }}</span>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="small text-muted mb-0">No ownership claims submitted yet. Browse <a href="{{ url_for('search', type='found') }}">found items</a> to submit a claim.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

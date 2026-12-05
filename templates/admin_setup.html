@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}Initialize Admin Account — CampusFind{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+      <div class="cf-card p-4 p-md-5">
+        <div class="mb-4">
+          <h1 class="h3 fw-bold mb-1" style="color: var(--cf-navy);">Administrator Account Setup</h1>
+          <p class="small text-muted mb-0">Create the initial Campus Lost &amp; Found administrator account. This setup locks automatically once created.</p>
+        </div>
+
+        <form method="post" action="{{ url_for('admin_setup') }}" class="needs-validation" novalidate>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+
+          <div class="row g-3">
+            <div class="col-sm-6">
+              <label for="student_id" class="form-label small fw-semibold">Staff / Admin ID</label>
+              <input
+                type="text"
+                class="form-control"
+                id="student_id"
+                name="student_id"
+                value="{{ form_data.get('student_id', 'ADMIN-001') }}"
+                required
+              />
+            </div>
+
+            <div class="col-sm-6">
+              <label for="department" class="form-label small fw-semibold">Office / Department</label>
+              <input
+                type="text"
+                class="form-control"
+                id="department"
+                name="department"
+                value="{{ form_data.get('department', 'Campus Security & Operations') }}"
+                required
+              />
+            </div>
+
+            <div class="col-12">
+              <label for="full_name" class="form-label small fw-semibold">Full Name <span class="text-danger">*</span></label>
+              <input
+                type="text"
+                class="form-control"
+                id="full_name"
+                name="full_name"
+                value="{{ form_data.get('full_name', '') }}"
+                placeholder="e.g. Campus Desk Administrator"
+                required
+              />
+            </div>
+
+            <div class="col-12">
+              <label for="email" class="form-label small fw-semibold">Administrator Email <span class="text-danger">*</span></label>
+              <input
+                type="email"
+                class="form-control"
+                id="email"
+                name="email"
+                value="{{ form_data.get('email', '') }}"
+                placeholder="admin@university.edu"
+                required
+              />
+            </div>
+
+            {% if requires_passcode %}
+              <div class="col-12">
+                <label for="admin_passcode" class="form-label small fw-semibold">Configured Admin Passcode <span class="text-danger">*</span></label>
+                <input
+                  type="password"
+                  class="form-control"
+                  id="admin_passcode"
+                  name="admin_passcode"
+                  placeholder="Enter ADMIN_PASSCODE from environment"
+                  required
+                />
+              </div>
+            {% endif %}
+
+            <div class="col-sm-6">
+              <label for="password" class="form-label small fw-semibold">Password <span class="text-danger">*</span></label>
+              <input
+                type="password"
+                class="form-control"
+                id="password"
+                name="password"
+                placeholder="Minimum 8 characters"
+                required
+                minlength="8"
+              />
+            </div>
+
+            <div class="col-sm-6">
+              <label for="confirm_password" class="form-label small fw-semibold">Confirm Password <span class="text-danger">*</span></label>
+              <input
+                type="password"
+                class="form-control"
+                id="confirm_password"
+                name="confirm_password"
+                placeholder="Re-enter password"
+                required
+                minlength="8"
+              />
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-navy w-100 py-2 mt-4">
+            <i class="bi bi-shield-check me-2"></i>Create Administrator Account
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

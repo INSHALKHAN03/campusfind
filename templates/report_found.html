@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% block title %}Report Found Item — CampusFind{% endblock %}
+
+{% block content %}
+<div class="container py-4 py-lg-5">
+  <div class="row justify-content-center">
+    <div class="col-lg-8">
+      <div class="cf-card p-4 p-md-5">
+        <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-4">
+          <div>
+            <h1 class="h3 fw-bold mb-1" style="color: var(--cf-navy);">Report a Found Item</h1>
+            <p class="small text-muted mb-0">Log discovered campus property and indicate which desk or office currently holds the item.</p>
+          </div>
+          <span class="cf-status cf-status-found"><i class="bi bi-box-seam"></i>Found Report</span>
+        </div>
+
+        <form method="post" action="{{ url_for('report_found') }}" enctype="multipart/form-data" class="needs-validation" novalidate>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+
+          <div class="row g-3">
+            <div class="col-md-8">
+              <label for="title" class="form-label small fw-semibold">Item Name / Title <span class="text-danger">*</span></label>
+              <input
+                type="text"
+                class="form-control"
+                id="title"
+                name="title"
+                value="{{ form_data.get('title', '') }}"
+                placeholder="e.g. Black Leather Wallet"
+                required
+                minlength="3"
+              />
+              <div class="invalid-feedback">Please enter a descriptive item title.</div>
+            </div>
+
+            <div class="col-md-4">
+              <label for="category" class="form-label small fw-semibold">Category <span class="text-danger">*</span></label>
+              <select class="form-select" id="category" name="category" required>
+                <option value="">Choose category...</option>
+                {% for cat in categories %}
+                  <option value="{{ cat }}" {% if form_data.get('category') == cat %}selected{% endif %}>{{ cat }}</option>
+                {% endfor %}
+              </select>
+              <div class="invalid-feedback">Please choose a category.</div>
+            </div>
+
+            <div class="col-md-6">
+              <label for="location" class="form-label small fw-semibold">Found Location <span class="text-danger">*</span></label>
+              <select class="form-select" id="location" name="location" required>
+                <option value="">Select building / area...</option>
+                {% for loc in locations %}
+                  <option value="{{ loc }}" {% if form_data.get('location') == loc %}selected{% endif %}>{{ loc }}</option>
+                {% endfor %}
+              </select>
+              <div class="invalid-feedback">Please select where the item was found.</div>
+            </div>
+
+            <div class="col-md-6">
+              <label for="event_date" class="form-label small fw-semibold">Date Found <span class="text-danger">*</span></label>
+              <input
+                type="date"
+                class="form-control"
+                id="event_date"
+                name="event_date"
+                value="{{ form_data.get('event_date', today_iso) }}"
+                max="{{ today_iso }}"
+                required
+              />
+              <div class="invalid-feedback">Please select the date found.</div>
+            </div>
+
+            <div class="col-12">
+              <label for="description" class="form-label small fw-semibold">Item Description <span class="text-danger">*</span></label>
+              <textarea
+                class="form-control"
+                id="description"
+                name="description"
+                rows="4"
+                placeholder="Describe visible traits (color, brand, condition) while keeping sensitive ID numbers private for verification..."
+                required
+                minlength="12"
+              >{{ form_data.get('description', '') }}</textarea>
+              <div class="invalid-feedback">Please enter at least 12 characters describing the item.</div>
+            </div>
+
+            <div class="col-12">
+              <label for="custody_info" class="form-label small fw-semibold">Current Custody / Drop-Off Location <span class="text-danger">*</span></label>
+              <input
+                type="text"
+                class="form-control"
+                id="custody_info"
+                name="custody_info"
+                value="{{ form_data.get('custody_info', '') }}"
+                placeholder="e.g. Turned in at Main Library Circulation Desk"
+                required
+                minlength="4"
+              />
+              <div class="invalid-feedback">Please specify where the item is held.</div>
+            </div>
+
+            <div class="col-12">
+              <label for="image" class="form-label small fw-semibold">Item Photo (Optional, PNG/JPG/WEBP up to 5 MB)</label>
+              <input
+                type="file"
+                class="form-control"
+                id="image"
+                name="image"
+                accept=".png,.jpg,.jpeg,.gif,.webp"
+                data-preview-target="#foundImagePreview"
+              />
+              <div class="cf-upload-preview mt-2 p-3" id="foundImagePreview">
+                <div class="text-center text-muted small">
+                  <i class="bi bi-image fs-3 d-block mb-1"></i>
+                  Image preview will appear here if selected
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="d-flex justify-content-end gap-2 mt-4">
+            <a href="{{ url_for('dashboard') }}" class="btn btn-outline-secondary">Cancel</a>
+            <button type="submit" class="btn btn-navy px-4">
+              <i class="bi bi-check2-circle me-2"></i>Publish Found Report
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

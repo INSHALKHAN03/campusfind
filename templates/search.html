@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block title %}Search Lost &amp; Found Items — CampusFind{% endblock %}
+
+{% block content %}
+<div class="container py-4 py-lg-5">
+  <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
+    <div>
+      <h1 class="h3 fw-bold mb-1" style="color: var(--cf-navy);">Search Lost &amp; Found Catalog</h1>
+      <p class="small text-muted mb-0">Filter reported campus items by type, category, building, or resolution status.</p>
+    </div>
+    <div class="cf-mono small text-muted">{{ items|length }} item{% if items|length != 1 %}s{% endif %} matched</div>
+  </div>
+
+  <div class="cf-card p-3 p-md-4 mb-4">
+    <form method="get" action="{{ url_for('search') }}" class="row g-3 align-items-end">
+      <div class="col-md-4">
+        <label for="q" class="form-label small fw-semibold">Keyword</label>
+        <input
+          type="text"
+          class="form-control"
+          id="q"
+          name="q"
+          value="{{ filters.q }}"
+          placeholder="Search title, description, location..."
+        />
+      </div>
+      <div class="col-6 col-md-2">
+        <label for="type" class="form-label small fw-semibold">Type</label>
+        <select class="form-select" id="type" name="type">
+          <option value="all" {% if filters.type == 'all' %}selected{% endif %}>All Types</option>
+          <option value="lost" {% if filters.type == 'lost' %}selected{% endif %}>Lost</option>
+          <option value="found" {% if filters.type == 'found' %}selected{% endif %}>Found</option>
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <label for="category" class="form-label small fw-semibold">Category</label>
+        <select class="form-select" id="category" name="category">
+          <option value="all" {% if filters.category == 'all' %}selected{% endif %}>All Categories</option>
+          {% for cat in categories %}
+            <option value="{{ cat }}" {% if filters.category == cat %}selected{% endif %}>{{ cat }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <label for="location" class="form-label small fw-semibold">Location</label>
+        <select class="form-select" id="location" name="location">
+          <option value="all" {% if filters.location == 'all' %}selected{% endif %}>All Locations</option>
+          {% for loc in locations %}
+            <option value="{{ loc }}" {% if filters.location == loc %}selected{% endif %}>{{ loc }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <label for="status" class="form-label small fw-semibold">Status</label>
+        <select class="form-select" id="status" name="status">
+          <option value="all" {% if filters.status == 'all' %}selected{% endif %}>All Statuses</option>
+          <option value="open" {% if filters.status == 'open' %}selected{% endif %}>Open</option>
+          <option value="claimed" {% if filters.status == 'claimed' %}selected{% endif %}>Claimed</option>
+          <option value="resolved" {% if filters.status == 'resolved' %}selected{% endif %}>Resolved</option>
+        </select>
+      </div>
+      <div class="col-12 d-flex justify-content-end gap-2">
+        <a href="{{ url_for('search') }}" class="btn btn-sm btn-outline-secondary">Reset Filters</a>
+        <button type="submit" class="btn btn-sm btn-navy px-4">
+          <i class="bi bi-funnel me-1"></i>Apply Filters
+        </button>
+      </div>
+    </form>
+  </div>
+
+  {% if items %}
+    <div class="row g-4">
+      {% for item in items %}
+        <div class="col-md-6 col-lg-4">
+          <article class="cf-card cf-card-interactive h-100 d-flex flex-column">
+            <div class="cf-item-thumb">
+              {% if item.image_filename %}
+                <img
+                  src="{{ url_for('static', filename='uploads/' + item.image_filename) }}"
+                  alt="{{ item.title }}"
+                  onerror="this.classList.add('d-none'); this.nextElementSibling.classList.remove('d-none');"
+                />
+                <div class="cf-item-fallback d-none">
+                  <i class="bi bi-box-seam"></i>
+                  <span class="small fw-medium">{{ item.category }}</span>
+                </div>
+              {% else %}
+                <div class="cf-item-fallback">
+                  <i class="bi {% if item.report_type == 'found' %}bi-box-seam{% else %}bi-search{% endif %}"></i>
+                  <span class="small fw-medium">{{ item.category }}</span>
+                </div>
+              {% endif %}
+            </div>
+            <div class="p-3 d-flex flex-column flex-grow-1">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="cf-status cf-status-{{ item.report_type }}">
+                  <i class="bi {% if item.report_type == 'found' %}bi-check-circle{% else %}bi-exclamation-circle{% endif %}"></i>
+                  {{ item.report_type|title }}
+                </span>
+                <span class="cf-status cf-status-{{ item.status }}">{{ item.status|title }}</span>
+              </div>
+              <h2 class="h6 fw-bold mb-1">
+                <a href="{{ url_for('item_detail', item_id=item.id) }}" class="text-decoration-none text-dark">{{ item.title }}</a>
+              </h2>
+              <p class="cf-meta-line mb-2">{{ item.category }} · {{ item.location }} · {{ item.event_date }}</p>
+              <p class="small text-muted flex-grow-1 mb-3">{{ item.description[:130] }}{% if item.description|length > 130 %}...{% endif %}</p>
+              <div class="d-flex gap-2">
+                <a href="{{ url_for('item_detail', item_id=item.id) }}" class="btn btn-sm btn-outline-secondary flex-grow-1">View Details</a>
+                {% if item.report_type == 'found' and item.status in ('open', 'claimed') %}
+                  <a href="{{ url_for('claims', item_id=item.id) }}" class="btn btn-sm btn-navy flex-grow-1">Submit Claim</a>
+                {% endif %}
+              </div>
+            </div>
+          </article>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="cf-card p-5 text-center">
+      <i class="bi bi-search fs-2 text-muted d-block mb-2"></i>
+      <h2 class="h5 fw-bold mb-1">No matching items found</h2>
+      <p class="small text-muted mb-3">Try broadening your keywords or clearing one of the active filters.</p>
+      <a href="{{ url_for('search') }}" class="btn btn-sm btn-navy">Clear All Filters</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

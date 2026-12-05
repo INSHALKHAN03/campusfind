@@ -1,0 +1,240 @@
+{% extends "base.html" %}
+{% block title %}CampusFind — University Lost &amp; Found Portal{% endblock %}
+
+{% block content %}
+<section class="cf-hero py-5">
+  <div class="container py-lg-3">
+    <div class="row align-items-center g-4">
+      <div class="col-lg-7">
+        <p class="small fw-semibold text-uppercase mb-2" style="color: #93C5FD; letter-spacing: 0.06em;">
+          University Property Recovery Portal
+        </p>
+        <h1 class="mb-3">Recover lost campus belongings with structured reporting and AI matching.</h1>
+        <p class="cf-hero-lead mb-4">
+          Report missing or discovered items across campus buildings, scan for probable matches powered by Google Gemini, and complete secure administrator-verified ownership claims.
+        </p>
+        <div class="d-flex flex-wrap gap-2">
+          <a href="{{ url_for('report_lost') }}" class="btn btn-light fw-semibold px-4 py-2">
+            <i class="bi bi-exclamation-circle me-2"></i>Report Lost Item
+          </a>
+          <a href="{{ url_for('report_found') }}" class="btn btn-academic px-4 py-2">
+            <i class="bi bi-box-seam me-2"></i>Report Found Item
+          </a>
+          <a href="{{ url_for('search') }}" class="btn btn-outline-light px-4 py-2">
+            <i class="bi bi-search me-2"></i>Search Catalog
+          </a>
+        </div>
+      </div>
+
+      <div class="col-lg-5">
+        <div class="cf-card p-4 text-dark">
+          <h2 class="h5 fw-bold mb-3" style="color: var(--cf-navy);">Quick Campus Catalog Search</h2>
+          <form action="{{ url_for('search') }}" method="get">
+            <div class="mb-3">
+              <label for="heroQuery" class="form-label small fw-semibold">Item keyword or description</label>
+              <input
+                type="text"
+                class="form-control"
+                id="heroQuery"
+                name="q"
+                placeholder="e.g. MacBook charger, student ID, navy backpack..."
+              />
+            </div>
+            <div class="row g-2 mb-3">
+              <div class="col-sm-6">
+                <label for="heroType" class="form-label small fw-semibold">Report Type</label>
+                <select class="form-select" id="heroType" name="type">
+                  <option value="all">All Reports</option>
+                  <option value="found">Found Items</option>
+                  <option value="lost">Lost Items</option>
+                </select>
+              </div>
+              <div class="col-sm-6">
+                <label for="heroCategory" class="form-label small fw-semibold">Category</label>
+                <select class="form-select" id="heroCategory" name="category">
+                  <option value="all">All Categories</option>
+                  {% for cat in categories %}
+                    <option value="{{ cat }}">{{ cat }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+            </div>
+            <button type="submit" class="btn btn-navy w-100 py-2">
+              <i class="bi bi-search me-2"></i>Search Lost &amp; Found
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="py-4 bg-white border-bottom" style="border-color: var(--cf-border) !important;">
+  <div class="container">
+    <div class="row g-3 text-center text-md-start">
+      <div class="col-6 col-md-3">
+        <div class="p-3 cf-card h-100">
+          <div class="small text-muted fw-medium">Open Lost Reports</div>
+          <div class="fs-3 fw-bold cf-mono mt-1" style="color: var(--cf-danger);">{{ stats.open_lost }}</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="p-3 cf-card h-100">
+          <div class="small text-muted fw-medium">Active Found Items</div>
+          <div class="fs-3 fw-bold cf-mono mt-1" style="color: var(--cf-success);">{{ stats.open_found }}</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="p-3 cf-card h-100">
+          <div class="small text-muted fw-medium">Pending Claims</div>
+          <div class="fs-3 fw-bold cf-mono mt-1" style="color: var(--cf-warning);">{{ stats.pending_claims }}</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="p-3 cf-card h-100">
+          <div class="small text-muted fw-medium">Items Reunited</div>
+          <div class="fs-3 fw-bold cf-mono mt-1" style="color: var(--cf-navy);">{{ stats.resolved_items }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="py-5">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
+      <div>
+        <h2 class="h4 fw-bold mb-1" style="color: var(--cf-navy);">Recently Found on Campus</h2>
+        <p class="text-muted mb-0 small">Browse items recently turned in to campus desks and submit an ownership claim if one is yours.</p>
+      </div>
+      <a href="{{ url_for('search', type='found') }}" class="btn btn-sm btn-outline-primary text-nowrap">
+        View All Found Items <i class="bi bi-arrow-right ms-1"></i>
+      </a>
+    </div>
+
+    {% if recent_found %}
+      <div class="row g-4 mb-5">
+        {% for item in recent_found %}
+          <div class="col-md-6 col-lg-4">
+            <article class="cf-card cf-card-interactive h-100 d-flex flex-column">
+              <div class="cf-item-thumb">
+                {% if item.image_filename %}
+                  <img
+                    src="{{ url_for('static', filename='uploads/' + item.image_filename) }}"
+                    alt="{{ item.title }}"
+                    onerror="this.classList.add('d-none'); this.nextElementSibling.classList.remove('d-none');"
+                  />
+                  <div class="cf-item-fallback d-none">
+                    <i class="bi bi-box-seam"></i>
+                    <span class="small fw-medium">{{ item.category }}</span>
+                  </div>
+                {% else %}
+                  <div class="cf-item-fallback">
+                    <i class="bi bi-box-seam"></i>
+                    <span class="small fw-medium">{{ item.category }}</span>
+                  </div>
+                {% endif %}
+              </div>
+              <div class="p-3 d-flex flex-column flex-grow-1">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                  <span class="cf-status cf-status-found"><i class="bi bi-check-circle"></i>Found</span>
+                  <span class="cf-status cf-status-{{ item.status }}">{{ item.status|title }}</span>
+                </div>
+                <h3 class="h6 fw-bold mb-1">
+                  <a href="{{ url_for('item_detail', item_id=item.id) }}" class="text-decoration-none text-dark">{{ item.title }}</a>
+                </h3>
+                <p class="cf-meta-line mb-2">{{ item.category }} · {{ item.location }} · {{ item.event_date }}</p>
+                <p class="small text-muted flex-grow-1 mb-3">{{ item.description[:115] }}{% if item.description|length > 115 %}...{% endif %}</p>
+                <div class="d-flex gap-2">
+                  <a href="{{ url_for('item_detail', item_id=item.id) }}" class="btn btn-sm btn-outline-secondary flex-grow-1">View Details</a>
+                  <a href="{{ url_for('claims', item_id=item.id) }}" class="btn btn-sm btn-navy flex-grow-1">Claim Item</a>
+                </div>
+              </div>
+            </article>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="cf-card p-4 text-center text-muted mb-5">No open found items are listed right now.</div>
+    {% endif %}
+
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
+      <div>
+        <h2 class="h4 fw-bold mb-1" style="color: var(--cf-navy);">Recent Lost Item Reports</h2>
+        <p class="text-muted mb-0 small">Have you spotted any of these missing student belongings?</p>
+      </div>
+      <a href="{{ url_for('search', type='lost') }}" class="btn btn-sm btn-outline-primary text-nowrap">
+        View All Lost Items <i class="bi bi-arrow-right ms-1"></i>
+      </a>
+    </div>
+
+    {% if recent_lost %}
+      <div class="row g-4 mb-5">
+        {% for item in recent_lost %}
+          <div class="col-md-6 col-lg-4">
+            <article class="cf-card cf-card-interactive h-100 d-flex flex-column">
+              <div class="cf-item-thumb">
+                {% if item.image_filename %}
+                  <img
+                    src="{{ url_for('static', filename='uploads/' + item.image_filename) }}"
+                    alt="{{ item.title }}"
+                    onerror="this.classList.add('d-none'); this.nextElementSibling.classList.remove('d-none');"
+                  />
+                  <div class="cf-item-fallback d-none">
+                    <i class="bi bi-search"></i>
+                    <span class="small fw-medium">{{ item.category }}</span>
+                  </div>
+                {% else %}
+                  <div class="cf-item-fallback">
+                    <i class="bi bi-search"></i>
+                    <span class="small fw-medium">{{ item.category }}</span>
+                  </div>
+                {% endif %}
+              </div>
+              <div class="p-3 d-flex flex-column flex-grow-1">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                  <span class="cf-status cf-status-lost"><i class="bi bi-exclamation-circle"></i>Lost</span>
+                  <span class="cf-status cf-status-{{ item.status }}">{{ item.status|title }}</span>
+                </div>
+                <h3 class="h6 fw-bold mb-1">
+                  <a href="{{ url_for('item_detail', item_id=item.id) }}" class="text-decoration-none text-dark">{{ item.title }}</a>
+                </h3>
+                <p class="cf-meta-line mb-2">{{ item.category }} · {{ item.location }} · {{ item.event_date }}</p>
+                <p class="small text-muted flex-grow-1 mb-3">{{ item.description[:115] }}{% if item.description|length > 115 %}...{% endif %}</p>
+                <a href="{{ url_for('item_detail', item_id=item.id) }}" class="btn btn-sm btn-outline-secondary w-100">View Lost Report</a>
+              </div>
+            </article>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <div class="cf-card p-4 p-lg-5 bg-white">
+      <div class="row g-4 align-items-center">
+        <div class="col-lg-4">
+          <h2 class="h4 fw-bold mb-2" style="color: var(--cf-navy);">How CampusFind Works</h2>
+          <p class="small text-muted mb-0">
+            Designed to protect student privacy and ensure items are only released after verified proof of ownership.
+          </p>
+        </div>
+        <div class="col-lg-8">
+          <div class="row g-3">
+            <div class="col-md-4">
+              <div class="fw-bold small mb-1" style="color: var(--cf-navy);">01. Report with Photos</div>
+              <p class="small text-muted mb-0">Students log lost or found items with campus building location, date, and optional photo evidence.</p>
+            </div>
+            <div class="col-md-4">
+              <div class="fw-bold small mb-1" style="color: var(--cf-navy);">02. Gemini Smart Matching</div>
+              <p class="small text-muted mb-0">Google Gemini compares descriptions, categories, and campus locations to surface scored match candidates.</p>
+            </div>
+            <div class="col-md-4">
+              <div class="fw-bold small mb-1" style="color: var(--cf-navy);">03. Verified Claim Release</div>
+              <p class="small text-muted mb-0">Claimants submit identifying proof. Administrators manually verify and approve every release.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

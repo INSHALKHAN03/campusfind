@@ -1,0 +1,243 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard — CampusFind{% endblock %}
+
+{% block content %}
+<div class="container py-4 py-lg-5">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+      <h1 class="h3 fw-bold mb-1" style="color: var(--cf-navy);">Administrator Verification Console</h1>
+      <p class="small text-muted mb-0">Verify ownership claims, review Gemini AI match suggestions, and manage campus item statuses.</p>
+    </div>
+    <span class="cf-status cf-status-open"><i class="bi bi-shield-lock"></i>Admin Protected</span>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-md-4 col-lg-2">
+      <div class="cf-card p-3 h-100">
+        <div class="small text-muted">Total Reports</div>
+        <div class="fs-4 fw-bold cf-mono mt-1" style="color: var(--cf-navy);">{{ stats.total_items }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-4 col-lg-2">
+      <div class="cf-card p-3 h-100">
+        <div class="small text-muted">Open Lost</div>
+        <div class="fs-4 fw-bold cf-mono mt-1" style="color: var(--cf-danger);">{{ stats.open_lost }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-4 col-lg-2">
+      <div class="cf-card p-3 h-100">
+        <div class="small text-muted">Active Found</div>
+        <div class="fs-4 fw-bold cf-mono mt-1" style="color: var(--cf-success);">{{ stats.open_found }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-4 col-lg-2">
+      <div class="cf-card p-3 h-100">
+        <div class="small text-muted">Pending Claims</div>
+        <div class="fs-4 fw-bold cf-mono mt-1" style="color: var(--cf-warning);">{{ stats.pending_claims }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-4 col-lg-2">
+      <div class="cf-card p-3 h-100">
+        <div class="small text-muted">Resolved</div>
+        <div class="fs-4 fw-bold cf-mono mt-1" style="color: var(--cf-navy);">{{ stats.resolved_items }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-4 col-lg-2">
+      <div class="cf-card p-3 h-100">
+        <div class="small text-muted">Students</div>
+        <div class="fs-4 fw-bold cf-mono mt-1" style="color: var(--cf-accent);">{{ stats.total_students }}</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Claims Verification Queue -->
+  <div class="cf-card p-4 mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+      <h2 class="h5 fw-bold mb-0" style="color: var(--cf-navy);">Ownership Claims Verification Queue</h2>
+      <div class="btn-group btn-group-sm" role="group">
+        <a href="{{ url_for('admin_dashboard', claim_status='all', item_status=item_filter) }}" class="btn {% if claim_filter == 'all' %}btn-navy{% else %}btn-outline-secondary{% endif %}">All</a>
+        <a href="{{ url_for('admin_dashboard', claim_status='pending', item_status=item_filter) }}" class="btn {% if claim_filter == 'pending' %}btn-navy{% else %}btn-outline-secondary{% endif %}">Pending</a>
+        <a href="{{ url_for('admin_dashboard', claim_status='approved', item_status=item_filter) }}" class="btn {% if claim_filter == 'approved' %}btn-navy{% else %}btn-outline-secondary{% endif %}">Approved</a>
+        <a href="{{ url_for('admin_dashboard', claim_status='rejected', item_status=item_filter) }}" class="btn {% if claim_filter == 'rejected' %}btn-navy{% else %}btn-outline-secondary{% endif %}">Rejected</a>
+      </div>
+    </div>
+
+    {% if claims %}
+      <div class="d-flex flex-column gap-3">
+        {% for claim in claims %}
+          <div class="p-3 rounded border" style="border-color: var(--cf-border) !important;">
+            <div class="row g-3">
+              <div class="col-lg-8">
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                  <span class="cf-status cf-status-{{ claim.status }}">{{ claim.status|title }}</span>
+                  <span class="cf-mono small text-muted">Claim #{{ claim.id }} · {{ claim.created_at }}</span>
+                  {% if claim.linked_match_score is not none %}
+                    <span class="cf-mono small fw-bold text-primary">AI Match Score: {{ claim.linked_match_score }}%</span>
+                  {% endif %}
+                </div>
+                <h3 class="h6 fw-bold mb-1">
+                  Found Item: <a href="{{ url_for('item_detail', item_id=claim.item_id) }}" class="text-decoration-none">{{ claim.item_title }}</a>
+                </h3>
+                <p class="small text-muted mb-2">
+                  Claimant: <strong>{{ claim.claimant_name }}</strong> (<span class="cf-mono">{{ claim.claimant_student_id }}</span> · {{ claim.claimant_email }} · {{ claim.claimant_department }})
+                </p>
+                <div class="small mb-1"><strong>Submitted Proof:</strong> {{ claim.proof_description }}</div>
+                <div class="small mb-1"><strong>Identifying Marks:</strong> {{ claim.identifying_marks }}</div>
+                {% if claim.lost_item_title %}
+                  <div class="small text-muted"><strong>Linked Lost Report:</strong> {{ claim.lost_item_title }}</div>
+                {% endif %}
+                {% if claim.admin_notes %}
+                  <div class="small mt-2 p-2 rounded bg-light border"><strong>Review Notes:</strong> {{ claim.admin_notes }}</div>
+                {% endif %}
+              </div>
+
+              <div class="col-lg-4">
+                {% if claim.status == 'pending' %}
+                  <form method="post" action="{{ url_for('admin_review_claim', claim_id=claim.id, decision='approve') }}" class="mb-2">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+                    <input type="text" name="admin_notes" class="form-control form-control-sm mb-2" placeholder="Verification note (e.g. Student ID checked at desk)" />
+                    <div class="d-flex gap-2">
+                      <button type="submit" class="btn btn-sm btn-success flex-grow-1">
+                        <i class="bi bi-check-lg me-1"></i>Approve Release
+                      </button>
+                      <button
+                        type="submit"
+                        formaction="{{ url_for('admin_review_claim', claim_id=claim.id, decision='reject') }}"
+                        class="btn btn-sm btn-outline-danger flex-grow-1"
+                      >
+                        <i class="bi bi-x-lg me-1"></i>Reject
+                      </button>
+                    </div>
+                  </form>
+                {% else %}
+                  <div class="small text-muted cf-mono">Reviewed {{ claim.reviewed_at }}</div>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="small text-muted mb-0">No claims match the selected filter.</p>
+    {% endif %}
+  </div>
+
+  <!-- Gemini AI Match Logs -->
+  <div class="cf-card p-4 mb-4">
+    <h2 class="h5 fw-bold mb-1" style="color: var(--cf-navy);">Recent Gemini AI Smart Matches</h2>
+    <p class="small text-muted mb-3">Advisory similarity scores generated by Gemini. No claims are auto-approved.</p>
+    {% if ai_matches %}
+      <div class="table-responsive">
+        <table class="table cf-table mb-0">
+          <thead>
+            <tr>
+              <th>Lost Item</th>
+              <th>Found Candidate</th>
+              <th class="text-end">Score</th>
+              <th>Gemini Explanation</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for m in ai_matches %}
+              <tr>
+                <td class="small">
+                  <a href="{{ url_for('item_detail', item_id=m.lost_item_id) }}" class="fw-semibold text-decoration-none">{{ m.lost_title }}</a>
+                  <div class="text-muted">{{ m.lost_location }}</div>
+                </td>
+                <td class="small">
+                  <a href="{{ url_for('item_detail', item_id=m.found_item_id) }}" class="fw-semibold text-decoration-none">{{ m.found_title }}</a>
+                  <div class="text-muted">{{ m.found_location }}</div>
+                </td>
+                <td class="text-end cf-mono fw-bold {% if m.match_score >= 75 %}text-success{% elif m.match_score >= 50 %}text-primary{% else %}text-muted{% endif %}">
+                  {{ m.match_score }}%
+                </td>
+                <td class="small">{{ m.explanation }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="small text-muted mb-0">No AI matches have been recorded yet. Trigger AI matching from any item below.</p>
+    {% endif %}
+  </div>
+
+  <!-- All Items Management -->
+  <div class="cf-card p-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+      <h2 class="h5 fw-bold mb-0" style="color: var(--cf-navy);">Campus Item Inventory</h2>
+      <div class="btn-group btn-group-sm" role="group">
+        <a href="{{ url_for('admin_dashboard', claim_status=claim_filter, item_status='all') }}" class="btn {% if item_filter == 'all' %}btn-navy{% else %}btn-outline-secondary{% endif %}">All</a>
+        <a href="{{ url_for('admin_dashboard', claim_status=claim_filter, item_status='open') }}" class="btn {% if item_filter == 'open' %}btn-navy{% else %}btn-outline-secondary{% endif %}">Open</a>
+        <a href="{{ url_for('admin_dashboard', claim_status=claim_filter, item_status='claimed') }}" class="btn {% if item_filter == 'claimed' %}btn-navy{% else %}btn-outline-secondary{% endif %}">Claimed</a>
+        <a href="{{ url_for('admin_dashboard', claim_status=claim_filter, item_status='resolved') }}" class="btn {% if item_filter == 'resolved' %}btn-navy{% else %}btn-outline-secondary{% endif %}">Resolved</a>
+      </div>
+    </div>
+
+    {% if items %}
+      <div class="table-responsive">
+        <table class="table cf-table mb-0">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Item</th>
+              <th>Type</th>
+              <th>Location</th>
+              <th>Status</th>
+              <th>AI Scan</th>
+              <th class="text-end">Manage</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in items %}
+              <tr>
+                <td class="cf-mono small">#{{ item.id }}</td>
+                <td>
+                  <a href="{{ url_for('item_detail', item_id=item.id) }}" class="fw-semibold text-decoration-none text-dark">{{ item.title }}</a>
+                  <div class="small text-muted">{{ item.category }} · {{ item.event_date }}</div>
+                </td>
+                <td><span class="cf-status cf-status-{{ item.report_type }}">{{ item.report_type|title }}</span></td>
+                <td class="small">{{ item.location }}</td>
+                <td>
+                  <form method="post" action="{{ url_for('admin_update_item_status', item_id=item.id) }}" class="d-flex gap-1 align-items-center m-0">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+                    <select name="status" class="form-select form-select-sm" style="width: auto;">
+                      {% for st in ['open', 'claimed', 'resolved', 'closed'] %}
+                        <option value="{{ st }}" {% if item.status == st %}selected{% endif %}>{{ st|title }}</option>
+                      {% endfor %}
+                    </select>
+                    <button type="submit" class="btn btn-sm btn-outline-primary">Save</button>
+                  </form>
+                </td>
+                <td>
+                  {% if item.status == 'open' %}
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-outline-secondary js-ai-match-btn"
+                      data-item-id="{{ item.id }}"
+                      data-results-target="#adminAiPreview"
+                    >
+                      <i class="bi bi-stars"></i> Scan
+                    </button>
+                  {% else %}
+                    <span class="small text-muted">—</span>
+                  {% endif %}
+                </td>
+                <td class="text-end">
+                  <form method="post" action="{{ url_for('delete_item_route', item_id=item.id) }}" class="m-0 js-confirm-form" data-confirm-message="Delete item #{{ item.id }} permanently?">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+                    <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div id="adminAiPreview" class="mt-3"></div>
+    {% else %}
+      <p class="small text-muted mb-0">No items match the selected filter.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

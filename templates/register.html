@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}Student Registration — CampusFind{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+      <div class="cf-card p-4 p-md-5">
+        <div class="mb-4">
+          <h1 class="h3 fw-bold mb-1" style="color: var(--cf-navy);">Student Registration</h1>
+          <p class="small text-muted mb-0">Create your campus account to report lost or found property, run AI matching, and track claims.</p>
+        </div>
+
+        <form method="post" action="{{ url_for('register') }}" class="needs-validation" novalidate>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+
+          <div class="row g-3">
+            <div class="col-sm-6">
+              <label for="student_id" class="form-label small fw-semibold">Student ID <span class="text-danger">*</span></label>
+              <input
+                type="text"
+                class="form-control"
+                id="student_id"
+                name="student_id"
+                value="{{ form_data.get('student_id', '') }}"
+                placeholder="e.g. STU-2026-104"
+                required
+                minlength="3"
+              />
+              <div class="invalid-feedback">Please enter your Student ID.</div>
+            </div>
+
+            <div class="col-sm-6">
+              <label for="department" class="form-label small fw-semibold">Department <span class="text-danger">*</span></label>
+              <input
+                type="text"
+                class="form-control"
+                id="department"
+                name="department"
+                value="{{ form_data.get('department', '') }}"
+                placeholder="e.g. Computer Science"
+                required
+              />
+              <div class="invalid-feedback">Please enter your academic department.</div>
+            </div>
+
+            <div class="col-12">
+              <label for="full_name" class="form-label small fw-semibold">Full Name <span class="text-danger">*</span></label>
+              <input
+                type="text"
+                class="form-control"
+                id="full_name"
+                name="full_name"
+                value="{{ form_data.get('full_name', '') }}"
+                placeholder="e.g. Jordan Patel"
+                required
+                minlength="2"
+              />
+              <div class="invalid-feedback">Please enter your full name.</div>
+            </div>
+
+            <div class="col-sm-7">
+              <label for="email" class="form-label small fw-semibold">University Email <span class="text-danger">*</span></label>
+              <input
+                type="email"
+                class="form-control"
+                id="email"
+                name="email"
+                value="{{ form_data.get('email', '') }}"
+                placeholder="j.patel@university.edu"
+                required
+              />
+              <div class="invalid-feedback">Please provide a valid university email.</div>
+            </div>
+
+            <div class="col-sm-5">
+              <label for="phone" class="form-label small fw-semibold">Phone (Optional)</label>
+              <input
+                type="tel"
+                class="form-control"
+                id="phone"
+                name="phone"
+                value="{{ form_data.get('phone', '') }}"
+                placeholder="555-0192"
+              />
+            </div>
+
+            <div class="col-sm-6">
+              <label for="password" class="form-label small fw-semibold">Password <span class="text-danger">*</span></label>
+              <input
+                type="password"
+                class="form-control"
+                id="password"
+                name="password"
+                placeholder="Minimum 8 characters"
+                required
+                minlength="8"
+              />
+              <div class="invalid-feedback">Password must be at least 8 characters.</div>
+            </div>
+
+            <div class="col-sm-6">
+              <label for="confirm_password" class="form-label small fw-semibold">Confirm Password <span class="text-danger">*</span></label>
+              <input
+                type="password"
+                class="form-control"
+                id="confirm_password"
+                name="confirm_password"
+                placeholder="Re-enter password"
+                required
+                minlength="8"
+              />
+              <div class="invalid-feedback">Please confirm your password.</div>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-navy w-100 py-2 mt-4">
+            <i class="bi bi-person-plus me-2"></i>Create Student Account
+          </button>
+        </form>
+
+        <div class="text-center small text-muted mt-4">
+          Already registered? <a href="{{ url_for('login') }}" class="fw-semibold">Sign in here</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

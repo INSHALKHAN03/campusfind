@@ -1,0 +1,6 @@
+{
+  "name": "CampusFind — Campus Lost & Found Management System",
+  "description": "University Campus Lost & Found Management System built with Python Flask, SQLite, Bootstrap 5, and Google Gemini API smart matching.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

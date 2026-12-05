@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}My Reports — CampusFind{% endblock %}
+
+{% block content %}
+<div class="container py-4 py-lg-5">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+      <h1 class="h3 fw-bold mb-1" style="color: var(--cf-navy);">My Lost &amp; Found Reports</h1>
+      <p class="small text-muted mb-0">Track report status, run Google Gemini AI Smart Matching, and resolve recovered items.</p>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="{{ url_for('report_lost') }}" class="btn btn-sm btn-outline-danger">Report Lost</a>
+      <a href="{{ url_for('report_found') }}" class="btn btn-sm btn-navy">Report Found</a>
+    </div>
+  </div>
+
+  <div class="btn-group mb-4" role="group" aria-label="Filter my reports">
+    <a href="{{ url_for('my_reports', type='all') }}" class="btn btn-sm {% if active_type == 'all' %}btn-navy{% else %}btn-outline-secondary{% endif %}">All Reports</a>
+    <a href="{{ url_for('my_reports', type='lost') }}" class="btn btn-sm {% if active_type == 'lost' %}btn-navy{% else %}btn-outline-secondary{% endif %}">Lost Reports</a>
+    <a href="{{ url_for('my_reports', type='found') }}" class="btn btn-sm {% if active_type == 'found' %}btn-navy{% else %}btn-outline-secondary{% endif %}">Found Reports</a>
+  </div>
+
+  {% if items %}
+    <div class="d-flex flex-column gap-4">
+      {% for item in items %}
+        <div class="cf-card p-4">
+          <div class="row g-3 align-items-center">
+            <div class="col-md-8">
+              <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                <span class="cf-status cf-status-{{ item.report_type }}">{{ item.report_type|title }}</span>
+                <span class="cf-status cf-status-{{ item.status }}">{{ item.status|title }}</span>
+                <span class="cf-mono small text-muted">#{{ item.id }}</span>
+              </div>
+              <h2 class="h5 fw-bold mb-1">
+                <a href="{{ url_for('item_detail', item_id=item.id) }}" class="text-decoration-none text-dark">{{ item.title }}</a>
+              </h2>
+              <p class="cf-meta-line mb-2">{{ item.category }} · {{ item.location }} · {{ item.event_date }}</p>
+              <p class="small text-muted mb-0">{{ item.description }}</p>
+            </div>
+
+            <div class="col-md-4 d-flex flex-wrap justify-content-md-end gap-2">
+              {% if item.status == 'open' %}
+                <button
+                  type="button"
+                  class="btn btn-sm btn-academic js-ai-match-btn"
+                  data-item-id="{{ item.id }}"
+                  data-results-target="#matchContainer-{{ item.id }}"
+                >
+                  <i class="bi bi-stars me-1"></i>Find AI Matches
+                </button>
+              {% endif %}
+              <a href="{{ url_for('item_detail', item_id=item.id) }}" class="btn btn-sm btn-outline-secondary">View</a>
+              {% if item.status != 'resolved' %}
+                <form method="post" action="{{ url_for('resolve_item', item_id=item.id) }}" class="m-0">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+                  <button type="submit" class="btn btn-sm btn-outline-success">Resolve</button>
+                </form>
+              {% endif %}
+              <form method="post" action="{{ url_for('delete_item_route', item_id=item.id) }}" class="m-0 js-confirm-form" data-confirm-message="Permanently delete this report?">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+                <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+              </form>
+            </div>
+          </div>
+
+          <div id="matchContainer-{{ item.id }}" class="mt-3">
+            {% set saved_matches = matches_by_item.get(item.id, []) %}
+            {% if saved_matches %}
+              <div class="pt-3 border-top">
+                <div class="small fw-bold mb-2" style="color: var(--cf-navy);">Saved Gemini AI Match Suggestions</div>
+                <div class="row g-3">
+                  {% for m in saved_matches[:3] %}
+                    {% set peer_id = m.found_item_id if item.report_type == 'lost' else m.lost_item_id %}
+                    {% set peer_title = m.found_title if item.report_type == 'lost' else m.lost_title %}
+                    {% set peer_loc = m.found_location if item.report_type == 'lost' else m.lost_location %}
+                    <div class="col-md-4">
+                      <div class="p-3 rounded border h-100 d-flex flex-column" style="background-color: #F8FAFC; border-color: var(--cf-border) !important;">
+                        <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                          <a href="{{ url_for('item_detail', item_id=peer_id) }}" class="small fw-bold text-decoration-none text-dark">{{ peer_title }}</a>
+                          <span class="cf-mono small fw-bold text-primary">{{ m.match_score }}%</span>
+                        </div>
+                        <div class="small text-muted mb-2">{{ peer_loc }}</div>
+                        <p class="small mb-2 flex-grow-1">{{ m.explanation }}</p>
+                        <a href="{{ url_for('item_detail', item_id=peer_id) }}" class="btn btn-sm btn-outline-primary w-100">Inspect Match</a>
+                      </div>
+                    </div>
+                  {% endfor %}
+                </div>
+              </div>
+            {% endif %}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="cf-card p-5 text-center">
+      <i class="bi bi-folder2-open fs-2 text-muted d-block mb-2"></i>
+      <h2 class="h5 fw-bold mb-1">No reports in this view</h2>
+      <p class="small text-muted mb-3">Create a lost or found report to track it here and run Gemini smart matching.</p>
+      <a href="{{ url_for('report_lost') }}" class="btn btn-sm btn-navy">Report Lost Item</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

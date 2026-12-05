@@ -1,0 +1,202 @@
+{% extends "base.html" %}
+{% block title %}{{ item.title }} — CampusFind{% endblock %}
+
+{% block content %}
+<div class="container py-4 py-lg-5">
+  <div class="mb-3">
+    <a href="{{ url_for('search') }}" class="small text-decoration-none text-muted">
+      <i class="bi bi-arrow-left me-1"></i>Back to Catalog
+    </a>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-7">
+      <div class="cf-card overflow-hidden">
+        {% if item.image_filename %}
+          <div style="max-height: 380px; overflow: hidden; background-color: #EDF1F7;">
+            <img
+              src="{{ url_for('static', filename='uploads/' + item.image_filename) }}"
+              alt="{{ item.title }}"
+              class="w-100"
+              style="max-height: 380px; object-fit: contain;"
+            />
+          </div>
+        {% endif %}
+        <div class="p-4">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div class="d-flex align-items-center gap-2">
+              <span class="cf-status cf-status-{{ item.report_type }}">
+                <i class="bi {% if item.report_type == 'found' %}bi-check-circle{% else %}bi-exclamation-circle{% endif %}"></i>
+                {{ item.report_type|title }} Item
+              </span>
+              <span class="cf-status cf-status-{{ item.status }}">{{ item.status|title }}</span>
+            </div>
+            <span class="cf-mono small text-muted">Report #{{ item.id }}</span>
+          </div>
+
+          <h1 class="h3 fw-bold mb-2" style="color: var(--cf-navy);">{{ item.title }}</h1>
+          <p class="cf-meta-line mb-3">{{ item.category }} · {{ item.location }} · Date: {{ item.event_date }}</p>
+
+          <h2 class="h6 fw-bold text-dark">Description</h2>
+          <p class="text-body mb-4">{{ item.description }}</p>
+
+          <div class="row g-3 p-3 rounded border" style="background-color: #F8FAFC; border-color: var(--cf-border) !important;">
+            <div class="col-sm-6">
+              <div class="small text-muted">Reported By</div>
+              <div class="small fw-semibold">{{ item.user_full_name or item.reporter_label }}</div>
+            </div>
+            <div class="col-sm-6">
+              <div class="small text-muted">Campus Location</div>
+              <div class="small fw-semibold">{{ item.location }}</div>
+            </div>
+            {% if item.custody_info %}
+              <div class="col-12">
+                <div class="small text-muted">{% if item.report_type == 'found' %}Current Custody / Drop-Off{% else %}Additional Return Notes{% endif %}</div>
+                <div class="small fw-semibold">{{ item.custody_info }}</div>
+              </div>
+            {% endif %}
+          </div>
+
+          {% if can_manage %}
+            <div class="d-flex flex-wrap gap-2 mt-4 pt-3 border-top">
+              <button
+                type="button"
+                class="btn btn-academic js-ai-match-btn"
+                data-item-id="{{ item.id }}"
+                data-results-target="#detailMatchResults"
+              >
+                <i class="bi bi-stars me-1"></i>Find AI Matches (Gemini)
+              </button>
+
+              {% if item.status != 'resolved' %}
+                <form method="post" action="{{ url_for('resolve_item', item_id=item.id) }}" class="m-0">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+                  <button type="submit" class="btn btn-outline-success">
+                    <i class="bi bi-check2-all me-1"></i>Mark Resolved
+                  </button>
+                </form>
+              {% endif %}
+
+              <form method="post" action="{{ url_for('delete_item_route', item_id=item.id) }}" class="m-0 js-confirm-form" data-confirm-message="Delete this item report permanently?">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+                <button type="submit" class="btn btn-outline-danger">
+                  <i class="bi bi-trash me-1"></i>Delete
+                </button>
+              </form>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-5">
+      {% if can_claim %}
+        <div class="cf-card p-4 mb-4">
+          <h2 class="h5 fw-bold mb-1" style="color: var(--cf-navy);">Submit Ownership Claim</h2>
+          <p class="small text-muted mb-3">All claims are manually verified by Campus Lost &amp; Found administrators before item release.</p>
+
+          <form method="post" action="{{ url_for('claims') }}" class="needs-validation" novalidate>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+            <input type="hidden" name="item_id" value="{{ item.id }}" />
+
+            {% if user_lost_items %}
+              <div class="mb-3">
+                <label for="lost_item_id" class="form-label small fw-semibold">Link Your Lost Report (Optional)</label>
+                <select class="form-select form-select-sm" id="lost_item_id" name="lost_item_id">
+                  <option value="">None / Not previously reported</option>
+                  {% for lost in user_lost_items %}
+                    <option value="{{ lost.id }}">#{{ lost.id }} — {{ lost.title }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+            {% endif %}
+
+            <div class="mb-3">
+              <label for="proof_description" class="form-label small fw-semibold">Proof of Ownership <span class="text-danger">*</span></label>
+              <textarea
+                class="form-control form-control-sm"
+                id="proof_description"
+                name="proof_description"
+                rows="3"
+                placeholder="Describe when and where you lost it, contents inside, or purchase details..."
+                required
+                minlength="15"
+              ></textarea>
+            </div>
+
+            <div class="mb-3">
+              <label for="identifying_marks" class="form-label small fw-semibold">Unique Identifying Marks / Serial Info <span class="text-danger">*</span></label>
+              <input
+                type="text"
+                class="form-control form-control-sm"
+                id="identifying_marks"
+                name="identifying_marks"
+                placeholder="e.g. Lockscreen wallpaper, scratch on hinge, initials inside"
+                required
+                minlength="5"
+              />
+            </div>
+
+            <div class="mb-3">
+              <label for="contact_phone" class="form-label small fw-semibold">Contact Phone (Optional)</label>
+              <input type="tel" class="form-control form-control-sm" id="contact_phone" name="contact_phone" placeholder="555-0148" />
+            </div>
+
+            <button type="submit" class="btn btn-navy w-100">
+              <i class="bi bi-clipboard-check me-2"></i>Submit Claim for Verification
+            </button>
+          </form>
+        </div>
+      {% elif not current_user and item.report_type == 'found' and item.status in ('open', 'claimed') %}
+        <div class="cf-card p-4 mb-4">
+          <h2 class="h5 fw-bold mb-2" style="color: var(--cf-navy);">Is this your item?</h2>
+          <p class="small text-muted mb-3">Sign in with your university student account to submit an ownership claim for administrator verification.</p>
+          <a href="{{ url_for('login', next=request.path) }}" class="btn btn-navy w-100">Sign In to Claim</a>
+        </div>
+      {% endif %}
+
+      <div class="cf-card p-4">
+        <h2 class="h5 fw-bold mb-1" style="color: var(--cf-navy);">AI Match Suggestions</h2>
+        <p class="small text-muted mb-3">Gemini compares descriptions, categories, and campus buildings. Matches are advisory only.</p>
+
+        <div id="detailMatchResults">
+          {% if matches %}
+            <div class="d-flex flex-column gap-3">
+              {% for m in matches %}
+                {% set is_source_lost = (item.report_type == 'lost') %}
+                {% set peer_id = m.found_item_id if is_source_lost else m.lost_item_id %}
+                {% set peer_title = m.found_title if is_source_lost else m.lost_title %}
+                {% set peer_location = m.found_location if is_source_lost else m.lost_location %}
+                <div class="p-3 rounded border" style="border-color: var(--cf-border) !important;">
+                  <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                    <div>
+                      <a href="{{ url_for('item_detail', item_id=peer_id) }}" class="fw-bold small text-decoration-none text-dark">{{ peer_title }}</a>
+                      <div class="small text-muted">{{ peer_location }}</div>
+                    </div>
+                    <div class="cf-score-box {% if m.match_score >= 75 %}cf-score-high{% elif m.match_score >= 50 %}cf-score-med{% endif %}">
+                      <div class="cf-mono fw-bold">{{ m.match_score }}%</div>
+                      <div style="font-size: 0.68rem;">Match</div>
+                    </div>
+                  </div>
+                  <p class="small mb-2">{{ m.explanation }}</p>
+                  {% if m.matched_factors %}
+                    <div class="small text-muted cf-mono">Signals: {{ m.matched_factors|join(' · ') }}</div>
+                  {% endif %}
+                </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <p class="small text-muted mb-0">
+              {% if can_manage %}
+                Click <strong>Find AI Matches (Gemini)</strong> to compare this item against open opposite-type campus reports.
+              {% else %}
+                No AI matches have been generated for this report yet.
+              {% endif %}
+            </p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

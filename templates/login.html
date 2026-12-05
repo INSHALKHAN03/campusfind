@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Sign In — CampusFind{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-md-7 col-lg-5">
+      <div class="cf-card p-4 p-md-5">
+        <div class="mb-4">
+          <h1 class="h3 fw-bold mb-1" style="color: var(--cf-navy);">Campus Portal Sign In</h1>
+          <p class="small text-muted mb-0">Sign in with your student or administrator credentials.</p>
+        </div>
+
+        <form method="post" action="{{ url_for('login', next=request.args.get('next', '')) }}" class="needs-validation" novalidate>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+
+          <div class="mb-3">
+            <label for="email" class="form-label small fw-semibold">University Email</label>
+            <input
+              type="email"
+              class="form-control"
+              id="email"
+              name="email"
+              placeholder="name@university.edu"
+              required
+              autofocus
+            />
+            <div class="invalid-feedback">Please enter your university email.</div>
+          </div>
+
+          <div class="mb-4">
+            <label for="password" class="form-label small fw-semibold">Password</label>
+            <input
+              type="password"
+              class="form-control"
+              id="password"
+              name="password"
+              placeholder="Enter your password"
+              required
+            />
+            <div class="invalid-feedback">Please enter your password.</div>
+          </div>
+
+          <button type="submit" class="btn btn-navy w-100 py-2">
+            <i class="bi bi-box-arrow-in-right me-2"></i>Sign In
+          </button>
+        </form>
+
+        <div class="text-center small text-muted mt-4">
+          New student? <a href="{{ url_for('register') }}" class="fw-semibold">Register an account</a>
+        </div>
+
+        {% if not has_admin %}
+          <hr class="my-4" />
+          <div class="p-3 rounded border" style="background-color: #F8FAFC; border-color: var(--cf-border) !important;">
+            <div class="small fw-semibold mb-1" style="color: var(--cf-navy);">First-Time Administrator Setup</div>
+            <p class="small text-muted mb-2">No administrator account exists yet in this database.</p>
+            <a href="{{ url_for('admin_setup') }}" class="btn btn-sm btn-outline-primary w-100">
+              <i class="bi bi-shield-lock me-1"></i>Initialize Admin Account
+            </a>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
